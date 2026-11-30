@@ -433,7 +433,7 @@ func TestBrowserCueRowsShowDurationsAtSmallAndLargeSizes(t *testing.T) {
 	}
 }
 
-func TestBrowserTagRowsShowTrackTitleAlbumAndArtist(t *testing.T) {
+func TestBrowserTagRowsShowTrackTitleAlbumArtistAndDuration(t *testing.T) {
 	m, _ := newBrowserModel(t, &testScanner{})
 	m.browserShowTags = true
 	entries := []library.Entry{
@@ -444,18 +444,18 @@ func TestBrowserTagRowsShowTrackTitleAlbumAndArtist(t *testing.T) {
 	}
 	m.browserEntries = entries
 	m.browserMeta = map[string]meta.Info{
-		entries[0].Path: {TrackNo: 1, Title: "Opening", Album: "Record", Artist: "Band"},
-		entries[1].Path: {TrackNo: 2, Title: "Interlude"},
+		entries[0].Path: {TrackNo: 1, Title: "Opening", Album: "Record", Artist: "Band", Duration: 3*time.Minute + 45*time.Second},
+		entries[1].Path: {TrackNo: 2, Title: "Interlude", Duration: time.Minute + 2*time.Second},
 		entries[2].Path: {},
-		entries[3].Path: {Artist: "Guest"},
+		entries[3].Path: {Artist: "Guest", Duration: 30 * time.Second},
 	}
 
-	lines := m.browserLines(80, len(entries)+1)
+	lines := m.browserLines(44, len(entries)+1)
 	wants := []string{
-		"  01. Opening — Record — Band",
-		"  02. Interlude",
-		"  track03.mp3",
-		"  track04 — Guest",
+		"  01. Opening — Record — Band" + strings.Repeat(" ", 11) + "3:45",
+		"  02. Interlude" + strings.Repeat(" ", 25) + "1:02",
+		"  track03.mp3" + strings.Repeat(" ", 26) + "--:--",
+		"  track04 — Guest" + strings.Repeat(" ", 23) + "0:30",
 	}
 	for i, want := range wants {
 		got := strings.TrimRight(ansi.Strip(lines[i+1]), " ")
@@ -465,20 +465,51 @@ func TestBrowserTagRowsShowTrackTitleAlbumAndArtist(t *testing.T) {
 	}
 }
 
-func TestBrowserTagRowsTruncateWithEllipsis(t *testing.T) {
+func TestBrowserTagRowRightAlignsDuration(t *testing.T) {
 	m, _ := newBrowserModel(t, &testScanner{})
 	m.browserShowTags = true
 	entry := audioEntry("track01.mp3", "/music/track01.mp3")
 	m.browserEntries = []library.Entry{entry}
 	m.browserMeta = map[string]meta.Info{
-		entry.Path: {TrackNo: 1, Title: "A very long title", Album: "A very long album", Artist: "A very long artist"},
+		entry.Path: {TrackNo: 1, Title: "Opening", Duration: 3*time.Minute + 45*time.Second},
 	}
 
-	line := strings.TrimRight(ansi.Strip(m.browserLines(20, 2)[1]), " ")
+	got := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " ")
+	want := "  01. Opening" + strings.Repeat(" ", 23) + "3:45"
+	if got != want {
+		t.Errorf("tag row = %q, want %q", got, want)
+	}
+}
+
+func TestBrowserTagRowShowsDurationPlaceholderBeforeProbe(t *testing.T) {
+	m, _ := newBrowserModel(t, &testScanner{})
+	m.browserShowTags = true
+	m.browserEntries = []library.Entry{audioEntry("track01.mp3", "/music/track01.mp3")}
+
+	got := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " ")
+	want := "  track01.mp3" + strings.Repeat(" ", 22) + "--:--"
+	if got != want {
+		t.Errorf("tag row = %q, want %q", got, want)
+	}
+}
+
+func TestBrowserTagRowsTruncateLabelButKeepDuration(t *testing.T) {
+	m, _ := newBrowserModel(t, &testScanner{})
+	m.browserShowTags = true
+	entry := audioEntry("track01.mp3", "/music/track01.mp3")
+	m.browserEntries = []library.Entry{entry}
+	m.browserMeta = map[string]meta.Info{
+		entry.Path: {TrackNo: 1, Title: "A very long title", Album: "A very long album", Artist: "A very long artist", Duration: 3*time.Minute + 45*time.Second},
+	}
+
+	line := ansi.Strip(m.browserLines(20, 2)[1])
 	if width := ansi.StringWidth(line); width != 20 {
 		t.Errorf("tag row width = %d, want 20", width)
 	}
-	if !strings.HasSuffix(line, "…") {
+	if !strings.HasSuffix(line, " 3:45") {
+		t.Errorf("truncated tag row = %q, want right-aligned duration", line)
+	}
+	if !strings.Contains(line, "…") {
 		t.Errorf("truncated tag row = %q, want ellipsis", line)
 	}
 }
@@ -488,7 +519,7 @@ func TestBrowserToggleTagsSwitchesLabelsAndStatusIndicator(t *testing.T) {
 	entry := audioEntry("track01.mp3", "/music/track01.mp3")
 	m.browserEntries = []library.Entry{entry}
 	m.browserMeta = map[string]meta.Info{
-		entry.Path: {TrackNo: 1, Title: "Opening", Album: "Record", Artist: "Band"},
+		entry.Path: {TrackNo: 1, Title: "Opening", Album: "Record", Artist: "Band", Duration: 3*time.Minute + 45*time.Second},
 	}
 
 	if plain := ansi.Strip(m.statusLine()); !strings.Contains(plain, "[FILENAME]") {
@@ -505,8 +536,8 @@ func TestBrowserToggleTagsSwitchesLabelsAndStatusIndicator(t *testing.T) {
 	if plain := ansi.Strip(m.statusLine()); !strings.Contains(plain, "[TAG]") {
 		t.Errorf("tag status line = %q, want [TAG]", plain)
 	}
-	if row := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " "); row != "  01. Opening — Record — Band" {
-		t.Errorf("tag row = %q, want tags", row)
+	if row := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " "); row != "  01. Opening — Record — Band"+strings.Repeat(" ", 7)+"3:45" {
+		t.Errorf("tag row = %q, want tags with duration", row)
 	}
 
 	m, _ = pressForCmd(t, m, runeKey('t'))
@@ -523,7 +554,7 @@ func TestBrowserToggleTagsSwitchesLabelsAndStatusIndicator(t *testing.T) {
 
 func TestBrowserToggleTagsProbesPlainAudioOnly(t *testing.T) {
 	prober := &fakeProber{info: map[string]meta.Info{
-		"/music/a.mp3": {TrackNo: 4, Title: "Tagged", Album: "Record", Artist: "Band"},
+		"/music/a.mp3": {TrackNo: 4, Title: "Tagged", Album: "Record", Artist: "Band", Duration: time.Minute + 23*time.Second},
 	}}
 	m := newTestModel(t, func(opts *Options) {
 		opts.Scanner = &testScanner{}
@@ -548,7 +579,7 @@ func TestBrowserToggleTagsProbesPlainAudioOnly(t *testing.T) {
 	if got := prober.calls[0]; got != "/music/a.mp3" {
 		t.Errorf("probed %q, want /music/a.mp3", got)
 	}
-	if row := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " "); row != "  04. Tagged — Record — Band" {
+	if row := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " "); row != "  04. Tagged — Record — Band"+strings.Repeat(" ", 8)+"1:23" {
 		t.Errorf("tag row after probe = %q", row)
 	}
 }
@@ -621,7 +652,7 @@ func TestBrowserIgnoresStaleTagProbeResults(t *testing.T) {
 		info: meta.Info{TrackNo: 1, Title: "Stale", Album: "Old", Artist: "Band"},
 	})
 	m = next.(*Model)
-	if row := strings.TrimRight(ansi.Strip(m.browserLines(40, 2)[1]), " "); row != "  a.mp3" {
+	if row := strings.TrimRight(ansi.Strip(m.browserLines(20, 2)[1]), " "); row != "  a.mp3"+strings.Repeat(" ", 8)+"--:--" {
 		t.Errorf("stale probe changed row to %q", row)
 	}
 }

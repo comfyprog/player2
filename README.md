@@ -150,10 +150,12 @@ Kitty-compatible encoding. If your tmux does not recognize these options,
 update tmux first.
 
 The browser starts in filename mode. Pressing `t` (`toggle_tags` in `[keys]`)
-shows embedded tags instead: track number, title, album, and artist, with long
-rows truncated using `…`. Files without usable tags keep their filename. Tags
-are read lazily with `ffprobe`, so browsing filenames does not probe every file;
-the status line shows `[FILENAME]` or `[TAG]` to indicate the active view.
+shows embedded tags instead: track number, title, album, and artist, with the
+duration right-aligned (`--:--` until the probe completes or when the duration
+is unknown). Long labels are truncated using `…`. Files without usable tags
+keep their filename. Tags are read lazily with `ffprobe`, so browsing filenames
+does not probe every file; the status line shows `[FILENAME]` or `[TAG]` to
+indicate the active view.
 
 Pressing `i` (`info` in `[keys]`) opens a read-only window for the highlighted
 plain audio file in either pane. It shows the filename, full path, duration,

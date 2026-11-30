@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -156,12 +157,11 @@ func (m *Model) browserLines(width, height int) []string {
 	return lines
 }
 
-// browserRow formats one browser row. CUE tracks show their duration
-// right-aligned, matching the playlist and the CUE acceptance criteria; other
-// entries show their filename or, in tag mode, their embedded metadata.
-// Non-bookmark rows reserve a two-cell gutter for the preview marker when there
-// is room; degenerate CUE widths where the duration alone fills the row may
-// omit it. The result is exactly width cells.
+// browserRow formats one browser row. CUE tracks and tag-mode audio rows show
+// their duration right-aligned; other entries show their filename or, in tag
+// mode, their embedded metadata. Non-bookmark rows reserve a two-cell gutter
+// for the preview marker when there is room; degenerate CUE widths where the
+// duration alone fills the row may omit it. The result is exactly width cells.
 func (m *Model) browserRow(entry library.Entry, width int, previewing bool) string {
 	if width <= 0 {
 		return ""
@@ -174,13 +174,23 @@ func (m *Model) browserRow(entry library.Entry, width int, previewing bool) stri
 	if previewing {
 		marker = playingMarker + " "
 	}
-	if entry.Kind != library.KindCueTrack {
-		return fitPlain(marker+m.browserEntryLabel(entry), width)
+	label := m.browserEntryLabel(entry)
+	if entry.Kind == library.KindCueTrack {
+		return browserRowWithDuration(marker+label, entry.Duration, width)
 	}
+	if entry.Kind == library.KindAudio && m.browserShowTags {
+		return browserRowWithDuration(marker+label, m.browserMeta[entry.Path].Duration, width)
+	}
+	return fitPlain(marker+label, width)
+}
 
+// browserRowWithDuration renders left text with a right-aligned duration,
+// truncating the left side first and using --:-- for unknown durations. The
+// result is exactly width cells.
+func browserRowWithDuration(left string, duration time.Duration, width int) string {
 	right := "--:--"
-	if entry.Duration > 0 {
-		right = formatDuration(entry.Duration)
+	if duration > 0 {
+		right = formatDuration(duration)
 	}
 	rightWidth := ansi.StringWidth(right)
 	if rightWidth >= width {
@@ -191,7 +201,7 @@ func (m *Model) browserRow(entry library.Entry, width int, previewing bool) stri
 	if leftWidth <= 0 {
 		return strings.Repeat(" ", width-rightWidth) + right
 	}
-	return fitPlain(marker+entry.Name, leftWidth) + " " + right
+	return fitPlain(left, leftWidth) + " " + right
 }
 
 // browserEntryLabel returns the text shown for one entry. Tag mode applies to
