@@ -203,8 +203,8 @@ func TestViewHelpShowsAllBindingsAtNormalSize(t *testing.T) {
 
 	plain := ansi.Strip(m.View().Content)
 	bindings := m.keys.Bindings()
-	if len(bindings) != 49 {
-		t.Fatalf("bindings = %d, want 49", len(bindings))
+	if len(bindings) != 50 {
+		t.Fatalf("bindings = %d, want 50", len(bindings))
 	}
 	for _, binding := range bindings {
 		if !strings.Contains(plain, binding.Description) {

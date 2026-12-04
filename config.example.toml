@@ -99,6 +99,7 @@ page_down = ["pgdown"]          # move one screen down
 first = ["home"]                # jump to first row
 last = ["end"]                  # jump to last row
 toggle_tags = ["t"]             # filenames vs embedded tags
+toggle_romaji = ["ctrl+r"]      # show kana tags as romaji
 info = ["i"]                    # details for the highlighted audio file
 rescan = ["R"]                  # reload the current directory
 add_bookmark = ["f"]            # add the current directory to bookmarks

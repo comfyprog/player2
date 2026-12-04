@@ -108,6 +108,7 @@ All keys are configurable; these are the defaults.
 | Bookmark directory | `f` | Add the current directory to bookmarks |
 | Show bookmarks | `F` | Show the bookmark list in the browser |
 | Toggle tags | `t` | Switch the browser between filenames and tags |
+| Toggle romaji | `Ctrl+R` | Show hiragana/katakana tags as romaji |
 | Track info | `i` | Show details for the highlighted audio file |
 | Save playlist | `w` | Save the active tab as an M3U file |
 | Name tab | `T` | Set or clear the active tab's name |
@@ -156,6 +157,15 @@ is unknown). Long labels are truncated using `…`. Files without usable tags
 keep their filename. Tags are read lazily with `ffprobe`, so browsing filenames
 does not probe every file; the status line shows `[FILENAME]` or `[TAG]` to
 indicate the active view.
+
+Pressing `Ctrl+R` (`toggle_romaji` in `[keys]`) switches metadata displays
+between the original tags and lowercase romaji. It converts hiragana and
+katakana in playlist rows, browser tag rows, CUE track labels, and the
+now-playing header; kanji and Latin text are left as they are. Filenames,
+filename fallbacks, prompts, status messages, and the track-info window are
+never converted. Pressing it again restores the original labels. The status
+line shows `[ROMAJI]` while the view is active, and filtering matches both the
+original and romanized text.
 
 Pressing `i` (`info` in `[keys]`) opens a read-only window for the highlighted
 plain audio file in either pane. It shows the filename, full path, duration,
