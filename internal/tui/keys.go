@@ -55,6 +55,7 @@ const (
 	ActionAddBookmark   Action = "add_bookmark"
 	ActionShowBookmarks Action = "show_bookmarks"
 	ActionToggleTags    Action = "toggle_tags"
+	ActionToggleRomaji  Action = "toggle_romaji"
 	ActionInfo          Action = "info"
 	ActionSavePlaylist  Action = "save_playlist"
 	ActionNameTab       Action = "name_tab"
@@ -108,6 +109,7 @@ var actionOrder = []Action{
 	ActionAddBookmark,
 	ActionShowBookmarks,
 	ActionToggleTags,
+	ActionToggleRomaji,
 	ActionInfo,
 	ActionSavePlaylist,
 	ActionNameTab,
@@ -161,6 +163,7 @@ var actionDescriptions = map[Action]string{
 	ActionAddBookmark:   "Bookmark directory",
 	ActionShowBookmarks: "Show bookmarks",
 	ActionToggleTags:    "Toggle tags",
+	ActionToggleRomaji:  "Toggle romaji",
 	ActionInfo:          "Track info",
 	ActionSavePlaylist:  "Save playlist",
 	ActionNameTab:       "Name tab",

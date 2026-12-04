@@ -205,9 +205,22 @@ func browserRowWithDuration(left string, duration time.Duration, width int) stri
 }
 
 // browserEntryLabel returns the text shown for one entry. Tag mode applies to
-// plain audio files only; directories, playlists, CUE folders, and CUE tracks
-// keep their existing labels.
+// plain audio files only; directories, playlists, and CUE folders keep their
+// filenames. CUE track labels come from the sheet and follow the romaji toggle
+// even when filename mode is active.
 func (m *Model) browserEntryLabel(entry library.Entry) string {
+	return m.browserEntryLabelFor(entry, m.romanizeTags)
+}
+
+// browserEntryLabelFor renders one entry with romaji optionally enabled. It is
+// also used by filtering so original and romanized labels both match.
+func (m *Model) browserEntryLabelFor(entry library.Entry, romanize bool) string {
+	if entry.Kind == library.KindCueTrack {
+		if romanize {
+			return romanizedCueTrackLabel(entry)
+		}
+		return entry.Name
+	}
 	if !m.browserShowTags || entry.Kind != library.KindAudio {
 		return entry.Name
 	}
@@ -215,21 +228,27 @@ func (m *Model) browserEntryLabel(entry library.Entry) string {
 	if !ok {
 		return entry.Name
 	}
-	if label := tagLabel(info, entry.Path); label != "" {
+	if label := tagLabel(info, entry.Path, romanize); label != "" {
 		return label
 	}
 	return entry.Name
 }
 
 // tagLabel formats embedded metadata as track number, title, album, and artist.
-// Missing components are omitted. Files with no usable tags return an empty
+// Missing components are omitted. Romanization applies only to tag fields; a
+// filename fallback stays original. Files with no usable tags return an empty
 // string so callers can fall back to the filename.
-func tagLabel(info meta.Info, path string) string {
+func tagLabel(info meta.Info, path string, romanize bool) string {
 	title := strings.TrimSpace(info.Title)
 	album := strings.TrimSpace(info.Album)
 	artist := strings.TrimSpace(info.Artist)
 	if title == "" && album == "" && artist == "" && info.TrackNo == 0 {
 		return ""
+	}
+	if romanize {
+		title = romanizeKana(title)
+		album = romanizeKana(album)
+		artist = romanizeKana(artist)
 	}
 	if title == "" {
 		base := filepath.Base(path)
@@ -245,6 +264,25 @@ func tagLabel(info meta.Info, path string) string {
 	}
 	if artist != "" {
 		label += " — " + artist
+	}
+	return label
+}
+
+// romanizedCueTrackLabel rebuilds a CUE track row from sheet metadata. When
+// the sheet has no title, the existing label is kept so filename fallbacks are
+// never romanized.
+func romanizedCueTrackLabel(entry library.Entry) string {
+	title := strings.TrimSpace(entry.Meta.Title)
+	if title == "" {
+		return entry.Name
+	}
+	artist := strings.TrimSpace(entry.Meta.Artist)
+	label := romanizeKana(title)
+	if entry.TrackNo > 0 {
+		label = fmt.Sprintf("%02d. %s", entry.TrackNo, label)
+	}
+	if artist != "" {
+		label += " — " + romanizeKana(artist)
 	}
 	return label
 }
@@ -354,8 +392,14 @@ func (m *Model) browserVisibleEntries() []library.Entry {
 			strings.Contains(strings.ToLower(entry.Path), needle) {
 			matches = true
 		}
-		if !matches && m.browserShowTags && !m.browserBookmarks {
-			matches = strings.Contains(strings.ToLower(m.browserEntryLabel(entry)), needle)
+		if !matches && !m.browserBookmarks {
+			switch {
+			case entry.Kind == library.KindCueTrack:
+				matches = strings.Contains(strings.ToLower(m.browserEntryLabelFor(entry, true)), needle)
+			case m.browserShowTags && entry.Kind == library.KindAudio:
+				matches = strings.Contains(strings.ToLower(m.browserEntryLabelFor(entry, true)), needle) ||
+					strings.Contains(strings.ToLower(m.browserEntryLabelFor(entry, false)), needle)
+			}
 		}
 		if matches {
 			visible = append(visible, entry)

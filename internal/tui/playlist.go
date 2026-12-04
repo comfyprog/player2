@@ -288,7 +288,7 @@ func (m *Model) playlistLines(width, height int) []string {
 		}
 		item := visible[index].Item
 		current := m.nowPlaying(item.ID)
-		plain := playlistRow(item, current, width)
+		plain := playlistRow(item, current, width, m.romanizeTags)
 		style := m.styles.Fg
 		if current {
 			style = m.styles.Playing
@@ -334,7 +334,8 @@ func (m *Model) playlistVisibleItemsFor(tab int) []playlistVisibleItem {
 	needle := strings.ToLower(filter)
 	visible := make([]playlistVisibleItem, 0, len(items))
 	for index, item := range items {
-		if strings.Contains(strings.ToLower(displayTitle(item)), needle) {
+		if strings.Contains(strings.ToLower(displayTitle(item)), needle) ||
+			strings.Contains(strings.ToLower(displayTitleFor(item, true)), needle) {
 			visible = append(visible, playlistVisibleItem{Item: item, Index: index})
 		}
 	}
@@ -438,7 +439,7 @@ func (m *Model) tabStrip(width int) string {
 
 // playlistRow formats one row: current marker, track number, title/artist, and
 // a right-aligned duration. The result is exactly width cells of plain text.
-func playlistRow(item queue.Item, current bool, width int) string {
+func playlistRow(item queue.Item, current bool, width int, romanize bool) string {
 	if width <= 0 {
 		return ""
 	}
@@ -453,7 +454,7 @@ func playlistRow(item queue.Item, current bool, width int) string {
 		label = fmt.Sprintf("%02d. ", item.TrackNo)
 	}
 
-	title := displayTitle(item)
+	title := displayTitleFor(item, romanize)
 	left := marker + label + title
 
 	right := "--:--"
@@ -486,6 +487,17 @@ func displayTitle(item queue.Item) string {
 		return title + " — " + item.Artist
 	}
 	return title
+}
+
+// displayTitleFor returns displayTitle with tag fields optionally romanized.
+// Romanization happens before the filename fallback, so filenames stay as they
+// are when a queue item has no title.
+func displayTitleFor(item queue.Item, romanize bool) string {
+	if romanize {
+		item.Title = romanizeKana(item.Title)
+		item.Artist = romanizeKana(item.Artist)
+	}
+	return displayTitle(item)
 }
 
 // selectedPlaylistItem returns the item under the active tab's selection.

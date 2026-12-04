@@ -76,11 +76,12 @@ type Model struct {
 	startDir   string
 	startupErr error
 
-	width  int
-	height int
-	focus  Pane
-	help   bool
-	zoomed bool
+	width        int
+	height       int
+	focus        Pane
+	help         bool
+	zoomed       bool
+	romanizeTags bool
 
 	// prompt is the single modal (text input or confirmation) currently
 	// capturing keys.
@@ -500,6 +501,14 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case ActionToggleZoom:
 		m.zoomed = !m.zoomed
+		return m, nil
+	case ActionToggleRomaji:
+		m.romanizeTags = !m.romanizeTags
+		if m.romanizeTags {
+			m.setStatusOK("romaji labels shown")
+		} else {
+			m.setStatusOK("original labels shown")
+		}
 		return m, nil
 	case ActionSavePlaylist:
 		return m, m.openSavePrompt()

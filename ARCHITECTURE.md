@@ -516,15 +516,22 @@ screen, including areas after nested style resets.
   selected, which keeps selection styling. The marker clears when the browser
   shows a listing other than the one that started the preview.
 - Browser CUE-track rows show `NN. Title — Performer` and the sheet duration,
-  right-aligned and width-safe.
+  right-aligned and width-safe. Sheet metadata follows the romaji toggle.
+- `Ctrl+R` (`toggle_romaji`, configurable) is a global, session-only display
+  toggle. It romanizes hiragana and katakana in playlist rows, browser tag-mode
+  rows, CUE-track labels, and the now-playing header. Kanji, Latin text, and
+  unknown characters pass through unchanged. Filenames, filename fallbacks,
+  prompts, status messages, and the track-info window stay original. Filtering
+  matches both original and romanized labels, and the status line adds a
+  `[ROMAJI]` marker while active.
 - `t` toggles plain audio rows between filenames and embedded tags
   (`toggle_tags`, configurable): `NN. Title — Album — Artist`, with missing
   components omitted and a filename fallback. Tag rows reserve the right edge
   for the probed duration, showing `--:--` until it is known; filename mode
   shows no duration. Tag mode probes entries lazily through the shared
   `ffprobe` cache and concurrency limit; the status line carries a
-  `[FILENAME]`/`[TAG]` indicator. CUE tracks, directories, playlists, and CUE
-  folders keep their existing labels.
+  `[FILENAME]`/`[TAG]` indicator. Directories, playlists, and CUE folders keep
+  their filename labels; CUE-track labels are covered above.
 - Invalid CUEs show their error in the status line and never play.
 
 ### Playlist and transport
@@ -535,7 +542,8 @@ screen, including areas after nested style resets.
   scroll offset, and filter; body-row calculations account for the active tab's
   name.
 - `/` filters the visible tab by a case-insensitive substring of the displayed
-  title/artist. Selection and scroll offsets index the filtered rows; open,
+  title/artist, matching both original and romanized forms. Selection and scroll
+  offsets index the filtered rows; open,
   remove, and move map the selected row back to its queue index, and move steps
   to the adjacent visible row. Filtering never changes playback, next/previous,
   or automatic advance. Enter keeps the filter, Esc clears it, queue

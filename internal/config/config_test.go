@@ -122,6 +122,7 @@ func TestDefault(t *testing.T) {
 		"add_bookmark":   {"f"},
 		"show_bookmarks": {"F"},
 		"toggle_tags":    {"t"},
+		"toggle_romaji":  {"ctrl+r"},
 		"info":           {"i"},
 		"save_playlist":  {"w"},
 		"name_tab":       {"T"},

@@ -131,7 +131,7 @@ func (m *Model) nowPlayingLabel() string {
 		return "nothing playing"
 	}
 
-	label := displayTitle(item)
+	label := displayTitleFor(item, m.romanizeTags)
 	if m.previewActive {
 		return "preview: " + label
 	}
@@ -191,6 +191,9 @@ func (m *Model) browserModeIndicator() string {
 // statusLine lays out the status message and progress bar on one row.
 func (m *Model) statusLine() string {
 	left := "Status: " + m.browserModeIndicator()
+	if m.romanizeTags {
+		left += " [ROMAJI]"
+	}
 	if m.statusMsg != "" {
 		left += " " + m.statusMsg
 	}
